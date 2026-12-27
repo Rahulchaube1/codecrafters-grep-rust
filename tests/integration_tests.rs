@@ -79,3 +79,20 @@ fn cli_printing_only_matching_and_recursive_files() {
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn color_highlighting_modes() {
+    let (out, code) = run_grep_stdin(&["--color=always", "-E", r"\d"], "only1digit\n");
+    assert_eq!(code, 0);
+    assert_eq!(out, "only\x1b[1;31m1\x1b[mdigit\n");
+
+    let (out2, code2) = run_grep_stdin(&["--color=always", "-E", r"\d+"], "a 12 b 34\n");
+    assert_eq!(code2, 0);
+    assert_eq!(out2, "a \x1b[1;31m12\x1b[m b \x1b[1;31m34\x1b[m\n");
+
+    // Piped stdout is not a TTY, so --color=auto and --color=never produce plain output
+    let (out3, _) = run_grep_stdin(&["--color=auto", "-E", r"\d"], "only1digit\n");
+    assert_eq!(out3, "only1digit\n");
+    let (out4, _) = run_grep_stdin(&["--color=never", "-E", r"\d"], "only1digit\n");
+    assert_eq!(out4, "only1digit\n");
+}
